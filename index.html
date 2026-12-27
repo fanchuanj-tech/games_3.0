@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的游戏合集</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding-bottom: 64px;
+  }
+  header { text-align: center; padding: 48px 16px 24px; }
+  header h1 {
+    font-size: 2.2rem;
+    background: linear-gradient(90deg, #38bdf8, #a78bfa);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header p { color: #94a3b8; margin-top: 8px; }
+
+  .section { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  .section + .section { margin-top: 40px; }
+  .section-head {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+  }
+  .section-title {
+    font-size: 1.3rem; color: #cbd5e1;
+    border-left: 4px solid #38bdf8; padding-left: 10px;
+  }
+
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 24px;
+  }
+  .game-card {
+    background: #1e293b; border-radius: 16px; overflow: hidden;
+    border: 1px solid #334155;
+    transition: transform .2s, box-shadow .2s, border-color .2s;
+    display: flex; flex-direction: column;
+  }
+  .game-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 30px rgba(56,189,248,.15);
+    border-color: #38bdf8;
+  }
+  .game-thumb {
+    height: 160px;
+    background: linear-gradient(135deg, #1e3a5f, #312e81);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem; overflow: hidden;
+  }
+  .game-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .game-info { padding: 18px; flex: 1; display: flex; flex-direction: column; }
+  .game-info h2 { font-size: 1.2rem; margin-bottom: 6px; word-break: break-word; }
+  .game-info p { color: #94a3b8; font-size: .9rem; flex: 1; word-break: break-word; }
+  .game-info a {
+    margin-top: 14px; display: inline-block; text-align: center;
+    padding: 10px; border-radius: 10px;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    color: #0f172a; font-weight: 600; text-decoration: none;
+    transition: opacity .2s; cursor: pointer;
+  }
+  .game-info a:hover { opacity: .85; }
+
+  .empty-hint { color: #64748b; text-align: center; padding: 32px 0; font-size: .95rem; }
+
+  .btn-primary {
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    color: #0f172a; font-weight: 600; border: none;
+    border-radius: 10px; padding: 10px 18px; cursor: pointer;
+    font-size: .95rem; transition: opacity .2s;
+  }
+  .btn-primary:hover { opacity: .85; }
+  .btn-full { width: 100%; margin-top: 20px; padding: 12px; }
+
+  /* 模态框 */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(2,6,23,.75);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px; z-index: 100;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 16px; width: 100%; max-width: 420px;
+    max-height: 90vh; overflow-y: auto; padding: 20px;
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .modal-head h3 { font-size: 1.15rem; }
+  .close-btn {
+    background: transparent; border: none; color: #94a3b8;
+    font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border-radius: 6px;
+  }
+  .close-btn:hover { background: #334155; color: #e2e8f0; }
+
+  .modal-body label {
+    display: block; font-size: .85rem; color: #94a3b8;
+    margin: 14px 0 6px;
+  }
+  .modal-body input[type="text"],
+  .modal-body input[type="url"],
+  .modal-body textarea {
+    width: 100%; background: #0f172a; border: 1px solid #334155;
+    border-radius: 8px; padding: 10px 12px; color: #e2e8f0;
+    font-size: .95rem; font-family: inherit; outline: none;
+    transition: border-color .2s;
+  }
+  .modal-body input:focus,
+  .modal-body textarea:focus { border-color: #38bdf8; }
+  .modal-body textarea { resize: vertical; }
+
+  .cover-tabs { display: flex; gap: 8px; margin-bottom: 10px; }
+  .tab {
+    flex: 1; background: #0f172a; border: 1px solid #334155;
+    color: #94a3b8; padding: 8px; border-radius: 8px;
+    cursor: pointer; font-size: .9rem; transition: all .2s;
+  }
+  .tab.active {
+    background: #38bdf8; color: #0f172a;
+    border-color: #38bdf8; font-weight: 600;
+  }
+  .cover-panel { display: none; }
+  .cover-panel.active { display: block; }
+  .cover-panel .hint { font-size: .8rem; color: #64748b; margin-top: 6px; }
+
+  #drawCanvas {
+    width: 100%; height: 160px; border-radius: 10px;
+    border: 1px solid #334155; background: #1e293b;
+    cursor: crosshair; touch-action: none; display: block;
+  }
+  .draw-tools { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .btn-small {
+    background: #334155; border: none; color: #e2e8f0;
+    padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: .85rem;
+  }
+  .btn-small:hover { background: #475569; }
+  input[type="color"] {
+    width: 36px; height: 28px; border: none;
+    border-radius: 6px; background: none; cursor: pointer; padding: 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎮 我的游戏合集</h1>
+  <p>点击卡片开始游戏</p>
+</header>
+
+<section class="section">
+  <h2 class="section-title">原生游戏</h2>
+  <div class="games-grid" id="nativeGrid" style="margin-top:16px;"></div>
+</section>
+
+<section class="section">
+  <div class="section-head">
+    <h2 class="section-title">投稿池</h2>
+    <button class="btn-primary" id="createBtn">＋ 创建游戏</button>
+  </div>
+  <div class="games-grid" id="submissionGrid"></div>
+  <p class="empty-hint" id="emptyHint">还没有人投稿，点击「创建游戏」试试吧～</p>
+</section>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>创建游戏</h3>
+      <button class="close-btn" id="closeModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <label for="gameName">游戏名称</label>
+      <input id="gameName" type="text" placeholder="例如：跳跃小球" maxlength="30">
+
+      <label for="gameUrl">游戏网址</label>
+      <input id="gameUrl" type="url" placeholder="https://...">
+
+      <label for="gameDesc">简介</label>
+      <textarea id="gameDesc" rows="3" placeholder="简单介绍一下这个游戏" maxlength="120"></textarea>
+
+      <label>封面</label>
+      <div class="cover-tabs">
+        <button class="tab active" data-tab="emoji" type="button">😀 表情</button>
+        <button class="tab" data-tab="draw" type="button">✏️ 画画</button>
+      </div>
+
+      <div class="cover-panel active" id="emojiPanel">
+        <input id="emojiInput" type="text" placeholder="输入一个表情，例如 🚀" maxlength="8">
+        <p class="hint">不填的话会随机选一个表情当封面</p>
+      </div>
+
+      <div class="cover-panel" id="drawPanel">
+        <canvas id="drawCanvas" width="320" height="180"></canvas>
+        <div class="draw-tools">
+          <button class="btn-small" id="clearCanvas" type="button">清空</button>
+          <input type="color" id="brushColor" value="#38bdf8">
+        </div>
+        <p class="hint">在画板上拖动即可画画</p>
+      </div>
+
+      <button class="btn-primary btn-full" id="submitBtn" type="button">投稿</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  const STORAGE_KEY = 'game_hub_submissions_v1';
+  const RANDOM_EMOJIS = ['🎮','🕹️','🎲','🎯','🎰','🧩','♟️','🎴','🃏','🎳','🎱','🏓','🏸','⛳','🎣','🥊','🚀','🛸','👾','🤖','👻','🐉','🦊','🐼','🎪','🎡','🎢','🌟','🔥','💎'];
+
+  const NATIVE_GAMES = [
+    {
+      name: 'Marble',
+      url: 'https://fanchuanj-tech.github.io/marble/',
+      desc: '弹珠/迷宫类小游戏，点击进入体验。',
+      coverType: 'emoji',
+      cover: '🔮'
+    },
+    {
+      name: 'Marble 2.0',
+      url: 'https://fanchuanj-tech.github.io/morbl/',
+      desc: 'Marble 的扩展版本，玩法更丰富。',
+      coverType: 'emoji',
+      cover: '🌀'
+    },
+    {
+      name: 'Ship',
+      url: 'https://fanchuanj-tech.github.io/ship/',
+      desc: '飞船主题小游戏，点击进入体验。',
+      coverType: 'emoji',
+      cover: '🚀'
+    },
+    {
+      name: '坦克对决',
+      url: 'https://fanchuanj-tech.github.io/tank/',
+      desc: '双人同屏 / 在线对战的坦克射击游戏。',
+      coverType: 'emoji',
+      cover: '🛡️'
+    },
+    {
+      name: '光明城市',
+      url: 'https://fanchuanj-tech.github.io/light/',
+      desc: '光明城市主题小游戏，点击进入体验。',
+      coverType: 'emoji',
+      cover: '🌆'
+    }
+  ];
+
+  const nativeGrid = document.getElementById('nativeGrid');
+  const submissionGrid = document.getElementById('submissionGrid');
+  const emptyHint = document.getElementById('emptyHint');
+  const createBtn = document.getElementById('createBtn');
+  const modalOverlay = document.getElementById('modalOverlay');
+  const closeModal = document.getElementById('closeModal');
+  const submitBtn = document.getElementById('submitBtn');
+
+  const gameName = document.getElementById('gameName');
+  const gameUrl = document.getElementById('gameUrl');
+  const gameDesc = document.getElementById('gameDesc');
+  const emojiInput = document.getElementById('emojiInput');
+
+  const tabs = document.querySelectorAll('.tab');
+  const emojiPanel = document.getElementById('emojiPanel');
+  const drawPanel = document.getElementById('drawPanel');
+
+  const canvas = document.getElementById('drawCanvas');
+  const ctx = canvas.getContext('2d');
+  const clearCanvas = document.getElementById('clearCanvas');
+  const brushColor = document.getElementById('brushColor');
+
+  let currentTab = 'emoji';
+  let hasDrawn = false;
+  let isDrawing = false;
+
+  function pickRandomEmoji() {
+    return RANDOM_EMOJIS[Math.floor(Math.random() * RANDOM_EMOJIS.length)];
+  }
+
+  function loadSubmissions() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const data = JSON.parse(raw);
+      return Array.isArray(data) ? data : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function saveSubmissions(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    } catch (e) {
+      alert('保存失败：本地存储空间可能已满，请删掉一些投稿或使用更小的封面。');
+    }
+  }
+
+  function createCard(game) {
+    const card = document.createElement('div');
+    card.className = 'game-card';
+
+    const thumb = document.createElement('div');
+    thumb.className = 'game-thumb';
+
+    if (game.coverType === 'image' && game.coverImage) {
+      const img = document.createElement('img');
+      img.src = game.coverImage;
+      img.alt = game.name + ' 封面';
+      thumb.appendChild(img);
+    } else {
+      thumb.textContent = game.cover || pickRandomEmoji();
+    }
+
+    const info = document.createElement('div');
+    info.className = 'game-info';
+
+    const h2 = document.createElement('h2');
+    h2.textContent = game.name;
+
+    const p = document.createElement('p');
+    p.textContent = game.desc || '暂无简介';
+
+    const a = document.createElement('a');
+    a.href = game.url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = '开始游戏 →';
+
+    // 移动端兜底：确保点击触发跳转
+    a.addEventListener('click', function(e) {
+      e.preventDefault();
+      const win = window.open(game.url, '_blank');
+      if (!win) {
+        window.location.href = game.url;
+      }
+    });
+
+    info.appendChild(h2);
+    info.appendChild(p);
+    info.appendChild(a);
+    card.appendChild(thumb);
+    card.appendChild(info);
+    return card;
+  }
+
+  function renderNative() {
+    nativeGrid.innerHTML = '';
+    NATIVE_GAMES.forEach(function(g) {
+      nativeGrid.appendChild(createCard(g));
+    });
+  }
+
+  function renderSubmissions() {
+    const list = loadSubmissions();
+    submissionGrid.innerHTML = '';
+    if (list.length === 0) {
+      emptyHint.style.display = 'block';
+      return;
+    }
+    emptyHint.style.display = 'none';
+    list.forEach(function(g) {
+      submissionGrid.appendChild(createCard(g));
+    });
+  }
+
+  // ---------- 画板 ----------
+  function initCanvas() {
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    hasDrawn = false;
+  }
+
+  function getCanvasPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (canvas.width / rect.width),
+      y: (e.clientY - rect.top) * (canvas.height / rect.height)
+    };
+  }
+
+  canvas.addEventListener('pointerdown', function(e) {
+    isDrawing = true;
+    hasDrawn = true;
+    const pos = getCanvasPos(e);
+    ctx.beginPath();
+    ctx.moveTo(pos.x, pos.y);
+    ctx.strokeStyle = brushColor.value;
+    ctx.lineWidth = 3;
+    canvas.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('pointermove', function(e) {
+    if (!isDrawing) return;
+    const pos = getCanvasPos(e);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    e.preventDefault();
+  });
+
+  canvas.addEventListener('pointerup', function() { isDrawing = false; });
+  canvas.addEventListener('pointercancel', function() { isDrawing = false; });
+
+  clearCanvas.addEventListener('click', initCanvas);
+
+  // ---------- Tab ----------
+  tabs.forEach(function(tab) {
+    tab.addEventListener('click', function() {
+      tabs.forEach(function(t) { t.classList.remove('active'); });
+      tab.classList.add('active');
+      currentTab = tab.dataset.tab;
+      emojiPanel.classList.toggle('active', currentTab === 'emoji');
+      drawPanel.classList.toggle('active', currentTab === 'draw');
+    });
+  });
+
+  // ---------- 模态框 ----------
+  function openModal() {
+    modalOverlay.classList.add('open');
+    resetForm();
+  }
+  function closeModalFn() {
+    modalOverlay.classList.remove('open');
+  }
+  function resetForm() {
+    gameName.value = '';
+    gameUrl.value = '';
+    gameDesc.value = '';
+    emojiInput.value = '';
+    tabs.forEach(function(t) { t.classList.remove('active'); });
+    tabs[0].classList.add('active');
+    currentTab = 'emoji';
+    emojiPanel.classList.add('active');
+    drawPanel.classList.remove('active');
+    initCanvas();
+  }
+
+  createBtn.addEventListener('click', openModal);
+  closeModal.addEventListener('click', closeModalFn);
+  modalOverlay.addEventListener('click', function(e) {
+    if (e.target === modalOverlay) closeModalFn();
+  });
+
+  // ---------- 提交 ----------
+  submitBtn.addEventListener('click', function() {
+    const name = gameName.value.trim();
+    const url = gameUrl.value.trim();
+    const desc = gameDesc.value.trim();
+
+    if (!name) { alert('请填写游戏名称'); return; }
+    if (!url) { alert('请填写游戏网址'); return; }
+
+    let validUrl = false;
+    try {
+      const u = new URL(url);
+      validUrl = (u.protocol === 'http:' || u.protocol === 'https:');
+    } catch (e) { validUrl = false; }
+    if (!validUrl) {
+      alert('网址格式不正确，请填写以 http:// 或 https:// 开头的完整网址');
+      return;
+    }
+
+    const record = {
+      id: Date.now(),
+      name: name,
+      url: url,
+      desc: desc || '暂无简介',
+      coverType: 'emoji',
+      cover: '',
+      coverImage: ''
+    };
+
+    if (currentTab === 'emoji') {
+      record.cover = emojiInput.value.trim() || pickRandomEmoji();
+      record.coverType = 'emoji';
+    } else {
+      if (hasDrawn) {
+        try {
+          record.coverImage = canvas.toDataURL('image/jpeg', 0.75);
+          record.coverType = 'image';
+        } catch (e) {
+          record.cover = pickRandomEmoji();
+          record.coverType = 'emoji';
+        }
+      } else {
+        record.cover = pickRandomEmoji();
+        record.coverType = 'emoji';
+      }
+    }
+
+    const list = loadSubmissions();
+    list.unshift(record);
+    saveSubmissions(list);
+    renderSubmissions();
+    closeModalFn();
+  });
+
+  // ---------- 初始化 ----------
+  renderNative();
+  renderSubmissions();
+})();
+</script>
+</body>
+</html>
